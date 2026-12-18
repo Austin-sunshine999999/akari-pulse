@@ -144,6 +144,10 @@ export function onAlarmTrigger(params) {
 }
 
 export function snooze() {
+  if (state !== 'ringing') {
+    publish({ type: 'error', stage: 'snooze', message: 'snooze is available only while the alarm is ringing' })
+    return false
+  }
   stopVibration()
   const next = Date.now() + SNOOZE_MS
   state = 'snoozed'
@@ -162,6 +166,7 @@ function stopVibration() {
 
 export function stopAlarm() {
   stopVibration()
+  shutdownDetection()
   if (alarmId !== null && schedule && typeof schedule.cancel === 'function') {
     try { schedule.cancel(alarmId) } catch (error) {}
   }
