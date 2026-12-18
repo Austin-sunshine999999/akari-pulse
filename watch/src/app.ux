@@ -1,7 +1,15 @@
-<script>
-  export default {
-    onCreate() {
-      console.info('[akari pulse] app created')
-    },
-  }
-</script>
+import * as sleepAlarm from './lib/sleep-alarm'
+
+export default {
+  onCreate() {
+    console.info('[akari pulse] app created')
+    sleepAlarm.setObserver(function (message) {
+      console.info('[akari pulse sleep alarm]', JSON.stringify(message))
+    })
+  },
+
+  onSleepAlarmTrigger(params) {
+    console.info('[akari pulse] sleep alarm trigger', JSON.stringify(params || {}))
+    sleepAlarm.onAlarmTrigger(params || {})
+  },
+}

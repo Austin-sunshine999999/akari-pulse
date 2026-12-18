@@ -22,6 +22,12 @@
     },
     {
       "name": "blueos.bluexlink.connectionManager"
+    },
+    {
+      "name": "blueos.app.appmanager.schedule"
+    },
+    {
+      "name": "blueos.hardware.vibrator.vibrator"
     }
   ],
   "deviceTypeList": [

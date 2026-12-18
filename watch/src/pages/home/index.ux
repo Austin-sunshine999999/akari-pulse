@@ -17,6 +17,21 @@
     </list-item>
 
     <list-item type="li">
+      <div class="actions-card health-card">
+        <text class="section-title">sleep 8h alarm · experimental</text>
+        <text class="actions-note">{{sleepAlarmStatus}}</text>
+        <div class="button-row">
+          <input type="button" class="button button-primary button-half" value="start sleep detection" @click="startSleepDetection" />
+          <input type="button" class="button button-secondary button-half button-last" value="snooze 10 min" @click="snoozeSleepAlarm" />
+        </div>
+        <div class="button-row">
+          <input type="button" class="button button-secondary" value="stop alarm" @click="stopSleepAlarm" />
+        </div>
+        <text class="warning-copy">sleep callback and background wake must be verified on WA2456C; keep app permitted to run</text>
+      </div>
+    </list-item>
+
+    <list-item type="li">
       <div class="status-card">
         <div class="status-row">
           <div class="status-name">
@@ -154,6 +169,7 @@
   import * as netDiagnostics from '../../lib/net-diagnostics'
   import * as collectRuns from '../../lib/collect-runs'
   import * as transport from '../../lib/transport'
+  import * as sleepAlarm from '../../lib/sleep-alarm'
 
   export default {
     data: {
@@ -176,6 +192,7 @@
       showDiagnostics: false,
       diagnosticsLabel: 'show diagnostics',
       diagnostics: [],
+      sleepAlarmStatus: 'not started',
     },
 
     onInit() {
@@ -192,15 +209,39 @@
       collectRuns.setObserver(function (message) {
         self.onDiagnosticMessage(message)
       })
+      sleepAlarm.setObserver(function (message) {
+        if (!message) return
+        if (message.type === 'status') self.sleepAlarmStatus = String(message.state)
+        else if (message.type === 'armed') self.sleepAlarmStatus = '8h alarm armed · ' + new Date(message.targetAt).toLocaleString()
+        else if (message.type === 'sleep_sample') self.sleepAlarmStatus = 'sleep status sample: ' + String(message.value)
+        else if (message.type === 'ringing') self.sleepAlarmStatus = 'ringing · use stop or snooze'
+        else if (message.type === 'error') self.sleepAlarmStatus = 'ERROR ' + String(message.stage || '') + ': ' + String(message.message || message.code || '')
+        self.addLog('sleep alarm: ' + JSON.stringify(message))
+      })
     },
 
     onDestroy() {
+      sleepAlarm.shutdownDetection()
       diagnostics.shutdown()
       netDiagnostics.shutdown()
       collectRuns.shutdown()
       if (this.transportTimer) clearTimeout(this.transportTimer)
       this.transportTimer = null
       if (this.transportStarted) transport.shutdown()
+    },
+
+    startSleepDetection() {
+      sleepAlarm.startDetection()
+    },
+
+    snoozeSleepAlarm() {
+      const ok = sleepAlarm.snooze()
+      if (ok) this.sleepAlarmStatus = 'snoozed for 10 minutes'
+    },
+
+    stopSleepAlarm() {
+      sleepAlarm.stopAlarm()
+      this.sleepAlarmStatus = 'stopped'
     },
 
     lockTest(label) {
